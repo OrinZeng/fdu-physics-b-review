@@ -1,6 +1,6 @@
 'use strict';
 const lines = text => text.trim().split('\n').map(row=>row.trim().split('|'));
-const chapters = lines(String.raw
+let chapters= lines(String.raw
 `
 运动和力|运动学 · 牛顿定律 · 非惯性系|5|49|04–07|6 8 30 43|画出运动轨迹，选取参考系。已知运动求力时做微分，已知力求运动时先列微分方程，再代入初始条件。
 运动的守恒量和守恒定律|动量 · 角动量 · 机械能 · 碰撞|57|106|07–11|7 10 19 20 28 29 47 49|圈出系统，划分时间段。分别检查外冲量、外力矩和非保守力的功，再选守恒量。
@@ -11,7 +11,7 @@ const chapters = lines(String.raw
 静止电荷的电场|场强与电势 · 导体 · 电介质 · 电容|251|328|27–32|2 5 7 12 15 18 19 21 22 29 30 31 40 43 45 49 54 63 64 65 66 68 70|先看电荷分布的对称性，再选直接积分、高斯面或电势法。涉及电源时，先判断电荷量和电压哪个保持不变。
 `).map(([title,tags,p,ex,lectures,hw,lead],i)=>({n:i+1,title,tags,p:+p,ex:+ex,lectures,lead,hw:hw.split(' ').map(x=>(i+1)+'-'+x),group:i<4?'力学':i<6?'热学':'静电学'}));
 // 编号、教材小节、印刷页起点、课件文件序号和 PDF 页、标题、讲解、公式、辨析
-const topics=lines(String.raw`
+let topics=lines(String.raw`
 1a|1-1|6|4·15–25|位置、速度与加速度|位置矢量的变化给出位移。先对每个直角坐标分量求导，再合成速度的大小。反过来由加速度积分时，两次积分分别需要初速度和初位置。|\mathbf v=\frac{d\mathbf r}{dt},\quad \mathbf a=\frac{d\mathbf v}{dt};\mathbf r(t)=\mathbf r_0+\int_0^t\mathbf v\,dt|路程要对速率积分。沿闭合曲线回到原点时，位移为零，路程仍可大于零。
 1b|1-2|20|5·5–6|抛体运动与射程|忽略阻力，在近地面取竖直向上为正。水平方向匀速，竖直方向匀变速。令纵坐标等于落点高度可解飞行时间。|x=v_0 t\cos\theta;y=y_0+v_0t\sin\theta-\tfrac12 gt^2;R=\frac{v_0^2\sin 2\theta}{g}|最后一式只适用于同高度起落。斜坡题要把落点代入斜坡方程，最佳发射角随坡度改变。
 1c|1-3|22|5·7–15|切向与法向加速度|自然坐标的切向沿速度，法向指向局部曲率中心。切向分量改变速率，法向分量改变方向。两者正交，可用平方和求总加速度。|a_\tau=\frac{dv}{dt},\quad a_n=\frac{v^2}{\rho};v=R\lvert\omega\rvert,\quad a_n=R\omega^2|匀速圆周运动仍有法向加速度。抛体在最高点速度水平，此时重力加速度完全沿法向。
@@ -64,7 +64,7 @@ const topics=lines(String.raw`
 7h|7-10|323|32·8–25|电荷系与静电场能量|点电荷系求相互作用能时，每对只计一次。连续分布在线性介质中可对能量密度做体积分，积分区域要包括有场的外部空间。|W_e=\sum_{i<j}k\frac{q_iq_j}{r_{ij}}=\tfrac12\sum_i q_i\varphi_{\rm others,i};w=\tfrac12\mathbf E\cdot\mathbf D,\quad W_{\rm field}=\int w\,dV|点电荷相互作用能扣除了各自的自能。均匀带电实心球内外均有场，导体球的金属内部没有场能。
 7i|7-10|323|32·17–21、26–29|电容储能与电源功|断开电源且无漏电，极板电荷量固定。连接恒压电源，电势差固定。缓慢插入介质，忽略损耗时，电场能增量来自电源功和外力机械功。|W_e=\frac{Q^2}{2C}=\tfrac12 CU^2=\tfrac12 QU;W_{\rm src}=\int U\,dQ,\quad W_{\rm ext}=\Delta W_e-W_{\rm src}|恒压时 $W_{\rm src}=U\Delta Q$。电容增大时场能增加，但电源提供的能量更多，外力仍做负功。
 `).filter(r=>r[0]).map(([id,sec,page,slides,title,body,eq,tip])=>({id,n:+id[0],sec,page:+page,slides,title,body,eq,tip}));
-const focusAreas=[
+let focusAreas=[
  ['速率分布与期望值','5c','5d'],['平均自由程','5f'],['理想气体过程与热机效率','6b','6c','6d','6e'],['电场与电势的计算','7a','7b','7c','7d'],['电容与电场能量','7f','7g','7h','7i']
 ];
 const point=id=>topics.find(t=>t.id===id);
