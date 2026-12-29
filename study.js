@@ -465,35 +465,86 @@ const studySync=(()=>{
 })();
 
 ;
+'use strict';
+function mountAccounts(root,request){
+ root.innerHTML='<form id="issue"><input required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="新用户名，例如 student01" aria-label="新用户名" minlength="3" maxlength="31" pattern="[A-Za-z][A-Za-z0-9_\\-]{2,30}" title="以字母开头，共 3–31 位，支持数字、下划线和连字符"><button type="submit" class="btn primary">新增账号</button></form><div id="issued" role="status"></div><div class="between userCount"><b>学生账号</b><span id="countMembers"></span></div><div id="members">正在读取账号…</div>';
+ const form=root.querySelector('form'),input=form.querySelector('input'),list=root.querySelector('#members'),issued=root.querySelector('#issued'),count=root.querySelector('#countMembers');
+ let busy=false,locked=false;
+ function lock(message){
+  locked=true;
+  root.replaceChildren();
+  const text=document.createElement('p');text.textContent=message;root.append(text)
+ }
+ function disable(value){
+  for(const b of root.querySelectorAll('input,button'))b.disabled=value
+ }
+ async function refresh(){
+  try{
+   const rows=await request();
+   if(locked)return;
+   count.textContent=rows.filter(a=>a.enabled).length+' 个正常 / 共 '+rows.length+' 个';
+   list.replaceChildren();
+   for(const a of rows){
+    const row=document.createElement('div');row.className='member';
+    const name=document.createElement('b'),status=document.createElement('span');
+    name.textContent=a.name;status.textContent=a.enabled?'正常':'已停用';
+    row.append(name,status);
+    for(const [action,label] of [['reset','重置密码'],a.enabled?['disable','停用']:['enable','恢复']]){
+     const b=document.createElement('button');
+     b.className='link';b.dataset.action=action;b.dataset.name=a.name;b.textContent=label;
+     b.onclick=()=>{if(confirm('确认对 '+a.name+' 执行「'+label+'」？原有登录会话将失效。'))change(action,a.name)};
+     row.append(b)
+    }
+    list.append(row)
+   }
+   if(!rows.length)list.textContent='还没有学生账号。'
+  }catch(e){
+   if(e.expired)return lock(e.message);
+   list.textContent=e.message+' ';
+   const retry=document.createElement('button');retry.className='link';retry.textContent='重新加载';retry.onclick=refresh;list.append(retry)
+  }finally{disable(busy)}
+ }
+ async function change(action,name){
+  if(busy||locked)return;
+  busy=true;disable(true);issued.textContent='正在处理…';
+  try{
+   const user=await request({action,name});
+   if(locked)return;
+   if(user.password){
+    issued.innerHTML='<b>请立即保存，关闭后不再显示</b><textarea readonly rows="2" aria-label="新账号凭据"></textarea>';
+    issued.querySelector('textarea').value='用户名　'+user.name+'\n密码　'+user.password;
+    if(action==='create')input.value='';
+    issued.scrollIntoView({block:'nearest'})
+   }else issued.textContent=user.name+(action==='enable'?' 已恢复':' 已停用，原会话已失效');
+   await refresh()
+  }catch(e){if(e.expired)lock(e.message);else issued.textContent=e.message}
+  finally{busy=false;disable(false)}
+ }
+ form.onsubmit=e=>{e.preventDefault();change('create',input.value.trim())};
+ disable(true);refresh();
+ return {lock,refresh}
+}
+
+;
 async function service(path,payload){
  const r=await window.studyRequest('/api/'+path,payload?{method:'POST',headers:{'Content-Type':'application/json','X-Atlas':'1'},body:JSON.stringify(payload)}:{cache:'no-store'});
  if(r.status===401){location.reload();throw Error('登录已过期')}
  const result=await r.json();if(!r.ok)throw Error(result.message||'请求失败');return result
 }
+const control=viewer.name==='admin'?window.atlasControl:null;
+const isManager=viewer.admin||!!control;
 function profile(){
- openPanel(viewer.admin?'账号管理':'我的账号','<div class="between who"><span>'+viewer.name+' · '+(viewer.admin?'管理员':'学生')+'</span>'+button('data-signout','退出登录','btn small')+'</div><p>学习进度、错题、收藏和作答草稿随账号同步。换设备前请确认已同步。密码遗失请联系管理员。</p><p>学习记录　<button class="link" data-sync>立即同步</button></p>'+(viewer.admin?'<form id="issue"><input required autocomplete="off" placeholder="新用户名，例如 student01" aria-label="新用户名" maxlength="31">'+button('type="submit"','新增账号','btn primary')+'</form><div id="issued" role="status"></div><div id="members"></div>':''));
+ openPanel(isManager?'账号管理':'我的账号','<div class="between who"><span>'+viewer.name+' · '+(isManager?'管理员':'学生')+'</span>'+button('data-signout','退出登录','btn small')+'</div><p>学习进度、错题、收藏和作答草稿随账号同步。换设备前请确认已同步。</p><p>学习记录　<button class="link" data-sync>立即同步</button></p>'+(isManager?'<div id="accountList"></div>':'<p>密码遗失请联系管理员。</p>'));
  studySync.status();
- if(!viewer.admin)return;
- const issued=$('#issued'),list=$('#members');
- async function refresh(){
-  const data=await service('accounts');
-  list.innerHTML=data.map(a=>'<div class="member"><b>'+a.name+'</b><span>'+(a.enabled?'正常':'已停用')+'</span>'+button('data-action="reset" data-name="'+a.name+'"','重置密码','link')+button('data-action="'+(a.enabled?'disable':'enable')+'" data-name="'+a.name+'"',a.enabled?'停用':'恢复','link')+'</div>').join('')||'<p>还没有学生账号。</p>'
+ if(!isManager)return;
+ const root=$('#accountList');
+ if(control?.url){
+  root.innerHTML='<p>在独立窗口新增账号、重置密码或停用与恢复账号。</p><a id="manageLink" class="btn primary" target="_blank" rel="noopener noreferrer">打开账号管理窗口 ↗</a>';
+  $('#manageLink').href=control.url;
+  return
  }
- async function change(action,name){
-  const controls=modal.querySelectorAll('#members button,#issue button');controls.forEach(b=>b.disabled=true);
-  issued.textContent='';
-  try{
-   const user=await service('accounts',{action,name});
-   if(user.password){issued.innerHTML='<b>请立即保存，关闭后不再显示</b><textarea readonly rows="2" aria-label="新账号凭据"></textarea>';issued.querySelector('textarea').value='用户名　'+user.name+'\n密码　'+user.password;issued.scrollIntoView({block:'nearest'})}
-   else issued.textContent=user.name+(action==='enable'?' 已恢复':' 已停用，原会话已失效');
-   await refresh()
-  }catch(e){issued.textContent=e.message}finally{controls.forEach(b=>b.disabled=false)}
- }
- $('#issue').onsubmit=e=>{e.preventDefault();change('create',e.target.querySelector('input').value)};
- list.onclick=e=>{const b=e.target.closest('[data-action]');if(!b)return;
- const {action,name}=b.dataset;
- if(confirm('确认对 '+name+' 执行「'+b.innerText+'」？原有登录会话将失效。'))change(action,name)};
- refresh().catch(e=>issued.textContent=e.message)
+ const panel=mountAccounts(root,control?.request||(payload=>service('accounts',payload)));
+ modal.addEventListener('close',()=>panel.lock(''),{once:true})
 }
 document.addEventListener('click',async e=>{
  if(e.target.closest('[data-profile]'))profile();
@@ -703,7 +754,7 @@ function render(){
  $('nav').innerHTML=navItems.map(([url,name])=>go(url,name+(url==='wrong'&&totalWrong&&page!=='home'?' <sup>'+totalWrong+'</sup>':''),active===url?'active':'')).join('');
  alignLens();
  $('.find').innerHTML=icon('search')+'<span>搜索</span>';
- $('#profile').textContent=viewer.admin?'账号管理':'我的账号';
+ $('#profile').textContent=isManager?'账号管理':'我的账号';
  document.title=(page==='home'?'期末研习室':subjects[code][0])+' · 理科图鉴';
  let html='';
  if(page==='papers'){

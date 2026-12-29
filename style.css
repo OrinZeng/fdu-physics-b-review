@@ -526,3 +526,18 @@ nav a{padding:0 clamp(10px,1.15vw,18px)}
 .loadingStudy{padding-block:50px;text-align:center}
 
 .folio p.last-visit{margin-top:6px;font-size:.84rem;color:#e1e9e5}.last-visit [data-sync]{color:inherit}.last-visit [data-sync]::before{background:#b7d6c3}.last-visit [data-issue=true]::before{background:#edb28b}
+
+.controlPage{max-width:680px;margin:clamp(16px,6vh,58px) auto}
+.controlPage .panel{padding:clamp(18px,4vw,34px);margin-top:24px}
+.controlPage h1{font:700 1.85rem/1.4 var(--display)}
+.controlPage p,.userCount{font-size:.93rem;line-height:1.8;color:var(--muted);margin:14px 0 20px}
+.userCount{margin:20px 0 8px;font-size:.85rem}
+.userCount b{color:var(--ink)}
+#manageWindow,#accountList{min-width:0}
+#issue input{min-width:0}
+#members .member{gap:10px;flex-wrap:wrap}
+#members .member .link{font-size:.88rem}
+#issued textarea{background:#f8f9f6}
+#issued textarea:focus{outline-color:var(--blue)}
+#manageLink{margin-bottom:14px}
+@media(max-width:430px){#members .member b{flex-basis:100%}#members .member span{margin-right:auto}#issue .btn{padding:8px 11px;white-space:nowrap}}
