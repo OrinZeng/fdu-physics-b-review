@@ -1,10 +1,15 @@
-<!doctype html>
-<html lang="zh-CN">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<link rel="icon" href="./mark.svg?v=fudan">
-<title>理科图鉴 · 登录入口</title>
-<style>body{min-height:100svh;display:grid;place-items:center;margin:0;background:#eef1ec;color:#314a43;font:16px/1.8 sans-serif}main{max-width:28em;padding:32px}h1{font:700 32px "Songti SC",serif}a{display:inline-block;background:#516e64;color:white;text-decoration:none;border-radius:25px;padding:.55em 1.5em}</style>
-<main><img width="56" height="56" src="./mark.svg?v=fudan" alt="复旦大学校徽"><h1>理科图鉴</h1><p>正在打开期末研习室，请使用管理员分配的账号登录。</p><a href="https://fdu-physics-b-review-26.orin080716.chatgpt.site/">打开登录页</a></main>
-<script>location.replace("https://fdu-physics-b-review-26.orin080716.chatgpt.site/"+location.hash)</script>
-</html>
+<!doctype html><html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://fdu-atlas-orin080716.vercel.app; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>登录 · 理科图鉴</title><link rel="icon" href="./mark.svg?v=fudan"><link rel="stylesheet" id="entryStyle" href="./login.css"><link rel="stylesheet" href="./math/katex.min.css"><link rel="stylesheet" id="studyStyle" href="./style.css" disabled><meta name="referrer" content="no-referrer"><script defer src="./gateway.js"></script><script defer src="./math/katex.min.js"></script></head>
+<body><main id="gate"><section><div class="brand"><img src="./mark.svg?v=fudan" width="40" height="40" alt="复旦大学校徽">理科图鉴</div><div class="caption">复旦大学 · 个人学习笔记</div><h1>期末研习室</h1></section>
+<form><h2>继续学习</h2><p>五科复习、在线真题和错题本<br>登录后接着上次的进度学习。</p><button type="submit">登录已有账号</button><div role="alert"></div><small>请使用管理员分配的账号。<br>登录窗口打不开？<a href="https://fdu-atlas-orin080716.vercel.app/">打开备用入口 ↗</a></small></form></main><template id="study">
+<header><div class="wrap bar">
+  <a href="#home" class="brand"><img src="mark.svg?v=fudan" width="42" height="42" alt="复旦大学校徽">理科图鉴</a>
+  <nav aria-label="主导航"></nav>
+  <div class="accountbar"><button data-search class="find" aria-label="搜索知识点、公式和例题"></button><button id="profile" data-profile>账号</button></div>
+</div></header>
+<div id="warning" hidden>本地存储不可用，请等待同步成功后再离开。</div>
+<button class="wrap" id="syncAlert" hidden></button>
+<main id="app" class="wrap" tabindex="-1"><p class="meta loadingStudy">正在读取账号的学习进度…</p><noscript>请启用 JavaScript 以阅读章节和完成练习。</noscript></main>
+<footer class="wrap"><span>理科图鉴　 /　 复旦大学个人学习笔记</span><button data-sync>正在同步…</button><button data-about>资料说明</button></footer>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<div id="toast" role="status"></div>
+</template></body></html>
