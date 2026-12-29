@@ -36,7 +36,7 @@
    document.getElementById('entryStyle').remove();
    screen.remove();document.getElementById('studyStyle').disabled=false;
    document.body.append(document.getElementById('study').content.cloneNode(true));
-   await script('./study.js?v=accounts1')
+   await script('./study.js?v=crystal1')
   }catch{
    if(!screen.isConnected){location.reload();return}
    ticket=null;loading=false;button.disabled=false;msg.textContent='资料载入失败，请重新登录。'
@@ -53,6 +53,7 @@
    }catch{msg.textContent='连接超时或中断，请检查网络或切换线路。'}
    finally{button.disabled=false}
   };
+  button.textContent='登录';button.disabled=false;
  }else{
   const line=document.getElementById('line');
   if(!line){form.hidden=true;return}

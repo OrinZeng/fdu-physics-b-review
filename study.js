@@ -1,3 +1,46 @@
+function finishPage(){
+ const compact=['首页','课程','速查','自测','真题','错题'];
+ const symbols=['grid','book','search','pen','notes','flag'];
+ document.querySelectorAll('nav a').forEach((a,i)=>{
+  a.setAttribute('aria-label',a.textContent);
+  if(a.classList.contains('active'))a.setAttribute('aria-current','page');
+  const badge=a.querySelector('sup');
+  if(badge)badge.remove();
+  a.innerHTML='<span class="desk">'+a.textContent+'</span><span class="touch">'+icon(symbols[i],21)+compact[i]+'</span>';
+  if(badge)a.append(badge)
+ });
+ document.querySelectorAll('.course-nav a').forEach((link,i)=>{
+  const title=link.textContent;
+  link.title=title;
+  link.setAttribute('aria-label',title);
+  link.innerHTML='<span class="long">'+title+'</span><span class="quick">'+['物理','微积分','线代','普化','生物'][i]+'</span>'
+ });
+ const name=document.querySelector('.realName');
+ if(name){
+  const parts=name.textContent.split('　·　');
+  if(parts.length===2){
+   name.textContent=parts[0]+' ';
+   const index=document.createElement('span');index.textContent=parts[1];name.append(index)
+  }
+ }
+ const hero=document.querySelector('.folio');
+ if(!hero)return;
+ const total=ids.reduce((n,k)=>n+library[k].topics.length,0);
+ const count=ids.reduce((n,k)=>n+Object.keys(records[k].answers).length,0);
+ const real=ids.reduce((n,k)=>n+Object.values(records[k].real||{}).flatMap(r=>Object.values(r)).filter(q=>q.ok!=null).length,0);
+ const stats=hero.querySelector('p');stats.className='metrics';
+ stats.innerHTML=[['已掌握',masterCount(),total],['自测',count],['真题',real]].map(([title,n,max])=>'<span><strong>'+n+(max?'<em> / '+max+'</em>':'')+'</strong>'+title+'</span>').join('');
+ const kicker=hero.querySelector('.kicker');
+ kicker.textContent='复旦大学　/　2026 秋';
+ const status=hero.querySelector('.last-visit');
+ hero.querySelector('.actions').after(status);
+ document.querySelectorAll('.volume').forEach((card,i)=>{
+  const code=ids[i],n=records[code].done.length,total=library[code].topics.length;
+  card.querySelector('.between small').textContent=n+' / '+total+' 个知识点';
+  card.querySelector('.spine h3').insertAdjacentHTML('afterend','<span class="volumeArrow">'+icon('chevron',14)+'</span>')
+ })
+}
+
 'use strict';
 const papersOf=s=>papers.filter(p=>p.s===s&&drills[p.id]);
 const realTotal=s=>papersOf(s).reduce((n,p)=>n+drills[p.id].length,0);
@@ -752,7 +795,6 @@ function render(){
  const active=({focus:'overview',learn:'overview',tasks:'overview',run:'quiz'})[page]||page;
  const totalWrong=wrongs().length+realWrongs().length;
  $('nav').innerHTML=navItems.map(([url,name])=>go(url,name+(url==='wrong'&&totalWrong&&page!=='home'?' <sup>'+totalWrong+'</sup>':''),active===url?'active':'')).join('');
- alignLens();
  $('.find').innerHTML=icon('search')+'<span>搜索</span>';
  $('#profile').textContent=isManager?'账号管理':'我的账号';
  document.title=(page==='home'?'期末研习室':subjects[code][0])+' · 理科图鉴';
@@ -771,6 +813,7 @@ function render(){
  else if(page==='home')html=libraryView();
  else html=overview();
  app.innerHTML=(page!=='home'&&page!=='run'?courseNav(active):'')+html;
+ finishPage();alignLens();
  if(page==='papers')wireExams();
  if(page!=='home')studySync.checkpoint();
  studySync.status();
