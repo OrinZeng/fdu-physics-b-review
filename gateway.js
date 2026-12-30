@@ -36,7 +36,7 @@
    document.getElementById('entryStyle').remove();
    screen.remove();document.getElementById('studyStyle').disabled=false;
    document.body.append(document.getElementById('study').content.cloneNode(true));
-   await script('./study.js?v=crystal1')
+   await script('./study.js?v=textbook1')
   }catch{
    if(!screen.isConnected){location.reload();return}
    ticket=null;loading=false;button.disabled=false;msg.textContent='资料载入失败，请重新登录。'

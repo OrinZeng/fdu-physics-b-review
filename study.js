@@ -604,6 +604,62 @@ window.addEventListener('pageshow',e=>{if(e.persisted)checkSession()});
 setInterval(()=>{if(!document.hidden)checkSession()},90000);
 
 ;
+function readingData(t,s=subject){
+ return typeof courseReading==='undefined'?null:courseReading[s]?.[t.id]
+}
+function readingText(text){
+ return text.split('$').map((f,i)=>i%2?math(f):f.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')).join('')
+}
+function readingItems(t,s=subject){
+ const book=readingData(t,s);
+ if(!book)return [];
+ return [...book.lessons.map((row,i)=>['l'+i,'精讲',row]),...book.extra.map((row,i)=>['x'+i,'延伸',row])]
+}
+function readingLink(t,key){
+ return 'learn/'+t.n+'/'+t.id+'/'+key
+}
+function readingIndex(list){
+ const groups=list.map(t=>[t,readingItems(t)]).filter(([,rows])=>rows.length);
+ if(!groups.length)return '';
+ const count=groups.reduce((n,[t])=>n+readingData(t).lessons.length,0);
+ const more=groups.reduce((n,[t])=>n+readingData(t).extra.length,0);
+ return `<details class="reading-index panel"><summary>精读目录 <span>${count} 节精讲${more?' · '+more+' 篇延伸':''}</span></summary>
+ <div>${groups.map(([t,rows])=>`<section><b>${t.n}　${t.title}</b>${rows.map(([key,label,[title]])=>go(readingLink(t,key),'<small>'+label+'</small>'+readingText(title),'reading-jump')).join('')}</section>`).join('')}</div></details>`
+}
+function readingBody(t){
+ const book=readingData(t);
+ if(!book)return '';
+ const r=readingText;
+ const lessons=book.lessons.map(([title,a,b,question,steps,ask,answer],i)=>
+  `<section id="t-${t.id}-l${i}" class="deep-lesson">
+   <div class="deep-label">精讲 ${String(i+1).padStart(2,'0')}</div><h4>${r(title)}</h4>
+   <p>${r(a)}</p><p>${r(b)}</p>
+   <div class="worked-reading"><div class="deep-label">例题</div><p>${r(question)}</p>
+    <details><summary>查看分步解答</summary><ol>${steps.split('~').map(x=>'<li>'+r(x)+'</li>').join('')}</ol></details>
+   </div>
+   <details class="self-reading"><summary><b>自检</b> ${r(ask)}</summary><p>${r(answer)}</p></details>
+  </section>`).join('');
+ const extra=book.extra.map(([title,source,body],i)=>
+  `<details class="extra-reading" id="t-${t.id}-x${i}"><summary>${r(title)} <small>${r(source)}</small></summary>
+   ${body.split('¶').filter(x=>x.trim()).map(x=>'<p>'+r(x.trim())+'</p>').join('')}</details>`).join('');
+ return '<div class="deep-text">'+lessons+(extra?'<div class="deep-label further">延伸阅读</div>'+extra:'')+'</div>'
+}
+function readingSearch(s,data,word,hits){
+ for(const t of data.topics)for(const [key,label,row] of readingItems(t,s)){
+  if(row.some(v=>v.toLowerCase().includes(word))){
+   hits.push([row[0].toLowerCase().includes(word)?0:2,route(s,readingLink(t,key)),subjects[s][0]+' · '+label,readingText(row[0])])
+  }
+ }
+}
+function revealReading(id,key){
+ const parent=document.getElementById('t-'+id);
+ if(!parent)return;
+ const el=/^[xl]\d+$/.test(key)?document.getElementById(parent.id+'-'+key):null;
+ if(el?.tagName==='DETAILS')el.open=true;
+ (el||parent).scrollIntoView({block:'start'})
+}
+
+;
 'use strict';
 const $ = s=>document.querySelector(s), app=$('#app'), modal=$('#modal');
 loadRecords();selectCourse(lastCourse);
@@ -635,7 +691,7 @@ function chapterRow(c){
 function facets(){return '<div class="filters">'+['全部','力学','热学','静电学'].map(x=>button('data-group="'+x+'" aria-pressed="'+(filter===x)+'"',x,'filter')).join('')+'</div>'}
 function overview(){
  let pc=percent(state.done.length,topics.length);
- return `${courseIntro()}${roadmap()}
+ return `${courseIntro()}${roadmap()}${readingIndex(topics)}
  <div class="dash"><section><div class="section-head"><h2>学习目录</h2>${subject==="physics"?facets():""}</div>
  <div class="rows">${chapters.filter(c=>subject!=='physics'||filter==='全部'||filter===c.group).map(chapterRow).join('')}</div>
  </section>
@@ -655,7 +711,7 @@ function mastery(id){const done=state.done.includes(id);return button('data-mast
 function card(t,formulaOnly=false){
  return `<article class="panel note" id="t-${t.id}"><div class="between"><h3>${t.title}</h3>${savedButton(t.id)}</div>
  <div class="meta">${ref(t)}</div>
- ${formulaOnly?'':'<p>'+rich(t.body)+'</p>'}${formulaOnly?'':diagram(subject,t.id)}${eqs(t)}
+ ${formulaOnly?'':'<p>'+rich(t.body)+'</p>'}${formulaOnly?'':diagram(subject,t.id)}${eqs(t)}${formulaOnly?"":readingBody(t)}
  <div class="tip">${icon('bulb')}<span>${rich(t.tip)}</span></div>
  <div class="note-end">${formulaOnly?go('learn/'+t.n+'/'+t.id,'查看原理','link'):mastery(t.id)}
  ${questions.some(q=>q.topic===t.id)?startBtn('t'+t.id,'随堂练习','link'):''}</div></article>`
@@ -679,7 +735,7 @@ function learn(c,id){
  <p>${c.lead}</p>${anchorGuide(ts)}
  <div class="tabs">${[['','知识梳理'],['ex','例题解析'],['hw','教材习题']].filter(([v])=>v!=='hw'||subject==='physics').map(([v,name])=>go('learn/'+n+(v?'/'+v:''),name,'tab '+((v?v===id:!['ex','hw'].includes(id))?'active':''))).join('')}${startBtn('c'+n,'章节自测','link')}</div>
  ${id==='ex'?byChapter(worked,n).map(example).join(''):id==='hw'?homework(c)+'<p class="meta">课件中指定的教材习题编号。请在原书中完成，勾选后记录进度。</p>':
- (ts.length>1?'<div class="jump">'+ts.map(t=>go('learn/'+n+'/'+t.id,t.title,'jump-link')).join('')+'</div>':'')+ts.map(t=>card(t)+(subject==='physics'?labFor(t.id):'')).join('')}
+ readingIndex(ts)+(ts.length>1?'<div class="jump">'+ts.map(t=>go('learn/'+n+'/'+t.id,t.title,'jump-link')).join('')+'</div>':'')+ts.map(t=>card(t)+(subject==='physics'?labFor(t.id):'')).join('')}
  <div class="actions bottom">${go('learn/'+n+(id==='ex'?(subject==='physics'?'/hw':''):id==='hw'?'':'/ex'),id==='ex'?(subject==='physics'?'教材习题':'回到知识梳理'):id==='hw'?'回到知识梳理':'查看例题')}${startBtn('c'+n,'章节自测 · '+count(n,questions)+' 题')}
  ${n<chapters.length?go('learn/'+(n+1),'下一'+unit(),'link'):go('overview',subjects[subject][0],'link')}</div></div></div>`
 }
@@ -695,7 +751,7 @@ function formulaPage(){
  <select id="fc" aria-label="筛选章节"><option value="">全部章节</option>${chapters.map(c=>'<option value="'+c.n+'">第 '+c.n+' '+unit()+'</option>').join('')}</select>
  ${button('id="only" aria-pressed="false"',icon('save')+'仅收藏')}</div><div id="found" class="grid"></div>`
 }
-const matchText=(t,s)=>[t.title,t.body,t.tip,t.eq,t.sec,chapter(t.n).title].join(' ').toLowerCase().includes(s);
+const matchText=(t,s)=>[t.title,t.body,t.tip,t.eq,t.sec,chapter(t.n).title,...readingItems(t).flat(2)].join(' ').toLowerCase().includes(s);
 function updateFormulas(){
  const query=$('#ff').value.trim().toLowerCase(), n=$('#fc').value;
  const list=topics.filter(t=>(!n||t.n==n)&&matchText(t,query)&&($('#only').ariaPressed!=='true'||state.stars.includes(t.id)));
@@ -775,6 +831,7 @@ function search(){
    const data=library[s];
    const relevant=t=>word?[t.title,t.body,t.tip,t.eq,data.chapters[t.n-1].title,subjects[s][0]].join(' ').toLowerCase().includes(word):s===subject&&data.focusAreas.some(a=>a.includes(t.id));
    for(const t of data.topics.filter(relevant)) hits.push([word&&t.title.includes(word)?0:1,route(s,'learn/'+t.n+'/'+t.id),subjects[s][0],t.title]);
+   if(word)readingSearch(s,data,word,hits);
    if(word)for(const p of papersOf(s).filter(p=>(p.name+p.kind+p.note).toLowerCase().includes(word)))hits.push([1,route(s,'papers/'+p.id),subjects[s][0]+' · 真题',p.name]);
    if(word)for(const e of data.worked.filter(e=>(e.title+e.ask).toLowerCase().includes(word)))hits.push([2,route(s,'learn/'+e.n+'/ex'),subjects[s][0]+' · 例题',e.title]);
   }
@@ -821,7 +878,7 @@ function render(){
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)app.animate([{opacity:.35,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:225,easing:'ease-out'});
  document.querySelectorAll('.lab').forEach(initLab);
  window.scrollTo(0,0);
- if(page==='learn'&&point(id))document.getElementById('t-'+id)?.scrollIntoView()
+ if(page==='learn'&&point(id))revealReading(id,parts[3])
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest('a');
